@@ -11,5 +11,8 @@ export const NAV_ITEMS = [
 export const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((i) => i.href !== "/settings");
 
 export function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  if (href === "/") return pathname === "/";
+  // Projects live under the Expenses tab.
+  if (href === "/expenses" && pathname.startsWith("/projects")) return true;
+  return pathname.startsWith(href);
 }

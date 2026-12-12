@@ -14,6 +14,7 @@ import { SegmentedControl } from "@/components/shared/segmented-control";
 import { PageHeader, PageSection } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ItemRow } from "@/components/plans/item-row";
+import { ExpensesTabs } from "@/components/plans/expenses-tabs";
 import { useBudget } from "@/hooks/use-budget";
 import { useDialogStore } from "@/lib/dialog-store";
 import { convert, monthlyEquivalent, nextOccurrence } from "@/lib/budget";
@@ -30,7 +31,7 @@ export default function ExpensesPage() {
 }
 
 function Expenses() {
-  const { items, buckets, loading, currency, rate } = useBudget();
+  const { items, buckets, tags, tagIdsByItem, loading, currency, rate } = useBudget();
   const openItem = useDialogStore((s) => s.openItem);
   const params = useSearchParams();
   const router = useRouter();
@@ -41,6 +42,7 @@ function Expenses() {
   );
   const kind = (params.get("type") ?? "all") as "all" | "expense" | "income";
   const showInactive = params.get("inactive") === "1";
+  const tagFilter = new Set((params.get("tags") ?? "").split(",").filter(Boolean));
   const today = startOfDay(new Date());
   const bucketById = new Map(buckets.map((b) => [b.id, b]));
   const bucketIds = new Set(buckets.map((b) => b.id));
@@ -71,8 +73,14 @@ function Expenses() {
     else n.add(f);
     setParams({ freq: [...n].join(",") || null });
   };
+  const toggleTag = (id: string) => {
+    const n = new Set(tagFilter);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    setParams({ tags: [...n].join(",") || null });
+  };
   const clearFilters = () =>
-    setParams({ bucket: null, freq: null, type: null });
+    setParams({ bucket: null, freq: null, type: null, tags: null });
 
   const isInactive = (i: PlannedItem) =>
     !i.is_active || !nextOccurrence(i, today);
@@ -81,6 +89,10 @@ function Expenses() {
   const matching = items.filter((i) => {
     if (kind !== "all" && i.kind !== kind) return false;
     if (freqs.size && !freqs.has(i.frequency as Frequency)) return false;
+    if (tagFilter.size) {
+      const ids = tagIdsByItem.get(i.id) ?? [];
+      if (!ids.some((id) => tagFilter.has(id))) return false;
+    }
     if (!filter) return true;
     if (i.kind === "income") return false;
     if (filter === "none") return !i.bucket_id || !bucketIds.has(i.bucket_id);
@@ -90,7 +102,7 @@ function Expenses() {
   const visible = showInactive
     ? matching
     : matching.filter((i) => !isInactive(i));
-  const extraFilters = freqs.size + (kind !== "all" ? 1 : 0);
+  const extraFilters = freqs.size + tagFilter.size + (kind !== "all" ? 1 : 0);
   const anyFilter = Boolean(filter) || extraFilters > 0;
 
   const toDisplay = (i: PlannedItem, amount = Number(i.amount)) =>
@@ -160,6 +172,8 @@ function Expenses() {
         }
       />
       <PageSection className="space-y-4">
+        <ExpensesTabs />
+
         {/* filter chips */}
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none md:mx-0 md:flex-wrap md:px-0">
           <Chip active={!filter} onClick={() => setFilter(null)}>
@@ -206,6 +220,44 @@ function Expenses() {
                   ]}
                 />
               </div>
+              {tags.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label>Tags</Label>
+                    {tagFilter.size > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setParams({ tags: null })}
+                        className="text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        Any
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {tags.map((t) => {
+                      const on = tagFilter.has(t.id);
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => toggleTag(t.id)}
+                          className={cn(
+                            "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                            on
+                              ? "border-transparent text-white"
+                              : "border-border text-muted-foreground hover:bg-muted"
+                          )}
+                          style={on ? { backgroundColor: t.color } : undefined}
+                        >
+                          #{t.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label>How often</Label>
@@ -259,13 +311,20 @@ function Expenses() {
           </label>
         </div>
 
-        {(freqs.size > 0 || kind !== "all") && (
+        {(freqs.size > 0 || tagFilter.size > 0 || kind !== "all") && (
           <div className="flex flex-wrap gap-1.5">
             {kind !== "all" && (
               <ActiveTag onRemove={() => setParams({ type: null })}>
                 {kind === "income" ? "Income" : "Expenses"}
               </ActiveTag>
             )}
+            {tags
+              .filter((t) => tagFilter.has(t.id))
+              .map((t) => (
+                <ActiveTag key={t.id} onRemove={() => toggleTag(t.id)}>
+                  #{t.name}
+                </ActiveTag>
+              ))}
             {FREQUENCIES.filter((f) => freqs.has(f.value)).map((f) => (
               <ActiveTag key={f.value} onRemove={() => toggleFreq(f.value)}>
                 {f.label}

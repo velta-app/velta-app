@@ -91,6 +91,27 @@ export type Database = {
         }
         Relationships: []
       }
+      planned_item_tags: {
+        Row: {
+          created_at: string
+          item_id: string
+          tag_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          item_id: string
+          tag_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          item_id?: string
+          tag_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       planned_items: {
         Row: {
           amount: number
@@ -198,6 +219,51 @@ export type Database = {
           safety_buffer?: number
           updated_at?: string
           usd_mxn_rate?: number
+        }
+        Relationships: []
+      }
+      tags: {
+        Row: {
+          budget_currency: CurrencyCode
+          color: string
+          created_at: string
+          icon: string | null
+          id: string
+          is_project: boolean
+          monthly_budget: number | null
+          name: string
+          note: string | null
+          setup_budget: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          budget_currency?: CurrencyCode
+          color?: string
+          created_at?: string
+          icon?: string | null
+          id?: string
+          is_project?: boolean
+          monthly_budget?: number | null
+          name: string
+          note?: string | null
+          setup_budget?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          budget_currency?: CurrencyCode
+          color?: string
+          created_at?: string
+          icon?: string | null
+          id?: string
+          is_project?: boolean
+          monthly_budget?: number | null
+          name?: string
+          note?: string | null
+          setup_budget?: number | null
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
