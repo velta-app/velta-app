@@ -86,6 +86,8 @@ export interface Settings {
   horizonMonths: number;
   includeIncome: boolean;
   safetyBuffer: number;
+  /** Cash set aside for projects, in display currency; removed from funds. */
+  reserved?: number;
   today?: Date;
 }
 
@@ -138,7 +140,11 @@ export interface BudgetWarning {
 }
 
 export interface BudgetSummary {
+  /** Funds minus cash reserved for projects. */
   totalFunds: number;
+  /** Funds before project reservations. */
+  grossFunds: number;
+  reserved: number;
   expectedIncome: number;
   base: number;
   allocatedPercent: number;
@@ -168,10 +174,12 @@ export function computeBudget(
   const horizon = Math.max(1, s.horizonMonths);
   const horizonEnd = endOfMonth(addMonths(today, horizon - 1));
 
-  const totalFunds = funds.reduce(
+  const grossFunds = funds.reduce(
     (sum, f) => sum + conv(Number(f.amount), f.currency as Currency),
     0
   );
+  const reserved = Math.max(0, s.reserved ?? 0);
+  const totalFunds = grossFunds - reserved;
 
   // Month-by-month forecast (current month included, past days shown greyed).
   const months: MonthForecast[] = [];
@@ -307,6 +315,8 @@ export function computeBudget(
 
   return {
     totalFunds,
+    grossFunds,
+    reserved,
     expectedIncome,
     base,
     allocatedPercent,

@@ -43,6 +43,13 @@ export function TagForm({
     (initial?.budget_currency as Currency) ?? defaultCurrency
   );
   const [note, setNote] = React.useState(initial?.note ?? "");
+  const [cash, setCash] = React.useState(
+    initial?.cash_available != null ? String(initial.cash_available) : ""
+  );
+  const [cashFromFunds, setCashFromFunds] = React.useState(initial?.cash_from_funds ?? true);
+  const [price, setPrice] = React.useState(
+    initial?.unit_price != null ? String(initial.unit_price) : ""
+  );
   const [saving, setSaving] = React.useState(false);
 
   const usedBy = initial?.id
@@ -72,6 +79,9 @@ export function TagForm({
       monthly_budget: isProject && monthly !== "" ? Number(monthly) : null,
       budget_currency: currency,
       note: note.trim() || null,
+      cash_available: isProject && cash !== "" ? Number(cash) : null,
+      cash_from_funds: cashFromFunds,
+      unit_price: isProject && price !== "" && Number(price) > 0 ? Number(price) : null,
     };
     const { data, error } = editing
       ? await supabase.from("tags").update(payload).eq("id", initial!.id!).select("id").single()
@@ -143,7 +153,7 @@ export function TagForm({
         <div>
           <p className="text-sm font-medium">Plan as a project</p>
           <p className="text-xs text-muted-foreground">
-            Set a setup and monthly budget, and track it on its own page
+            Its expenses leave your general budget and get their own budget, runway and forecast
           </p>
         </div>
         <Switch checked={isProject} onCheckedChange={setIsProject} />
@@ -182,7 +192,51 @@ export function TagForm({
             </div>
           </div>
           <div className="space-y-2">
-            <Label>Budget currency</Label>
+            <Label htmlFor="tag-cash">
+              Cash for this project <span className="text-muted-foreground">(for runway)</span>
+            </Label>
+            <Input
+              id="tag-cash"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              value={cash}
+              onChange={(e) => setCash(e.target.value)}
+              placeholder="Money you can put into it today"
+              className="tabular-nums"
+            />
+          </div>
+          {cash !== "" && (
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium">Take it from my money</p>
+                <p className="text-xs text-muted-foreground">
+                  Sets it aside from your Money total so it isn&apos;t counted twice. Turn off if
+                  it&apos;s in an account you don&apos;t track here.
+                </p>
+              </div>
+              <Switch checked={cashFromFunds} onCheckedChange={setCashFromFunds} />
+            </div>
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="tag-price">
+              Price per customer / month <span className="text-muted-foreground">(optional)</span>
+            </Label>
+            <Input
+              id="tag-price"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              placeholder="e.g. 199 — used for customers to break even"
+              className="tabular-nums"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Currency for these amounts</Label>
             <SegmentedControl
               value={currency}
               onChange={(v) => setCurrency(v as Currency)}

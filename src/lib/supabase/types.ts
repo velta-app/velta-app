@@ -225,6 +225,8 @@ export type Database = {
       tags: {
         Row: {
           budget_currency: CurrencyCode
+          cash_available: number | null
+          cash_from_funds: boolean
           color: string
           created_at: string
           icon: string | null
@@ -234,11 +236,14 @@ export type Database = {
           name: string
           note: string | null
           setup_budget: number | null
+          unit_price: number | null
           updated_at: string
           user_id: string
         }
         Insert: {
           budget_currency?: CurrencyCode
+          cash_available?: number | null
+          cash_from_funds?: boolean
           color?: string
           created_at?: string
           icon?: string | null
@@ -248,11 +253,14 @@ export type Database = {
           name: string
           note?: string | null
           setup_budget?: number | null
+          unit_price?: number | null
           updated_at?: string
           user_id?: string
         }
         Update: {
           budget_currency?: CurrencyCode
+          cash_available?: number | null
+          cash_from_funds?: boolean
           color?: string
           created_at?: string
           icon?: string | null
@@ -262,6 +270,7 @@ export type Database = {
           name?: string
           note?: string | null
           setup_budget?: number | null
+          unit_price?: number | null
           updated_at?: string
           user_id?: string
         }

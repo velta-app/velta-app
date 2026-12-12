@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { parseISO, startOfDay } from "date-fns";
 import { Plus, Receipt, SlidersHorizontal, X } from "lucide-react";
@@ -31,7 +32,19 @@ export default function ExpensesPage() {
 }
 
 function Expenses() {
-  const { items, buckets, tags, tagIdsByItem, loading, currency, rate } = useBudget();
+  const {
+    generalItems: items,
+    projectItemIds,
+    buckets,
+    tags: allTags,
+    tagIdsByItem,
+    loading,
+    currency,
+    rate,
+  } = useBudget();
+  // Project expenses live on their project page; only plain tags filter here.
+  const tags = allTags.filter((t) => !t.is_project);
+  const projectCount = projectItemIds.size;
   const openItem = useDialogStore((s) => s.openItem);
   const params = useSearchParams();
   const router = useRouter();
@@ -173,6 +186,15 @@ function Expenses() {
       />
       <PageSection className="space-y-4">
         <ExpensesTabs />
+        {projectCount > 0 && (
+          <p className="px-1 text-xs text-muted-foreground">
+            {projectCount} expense{projectCount === 1 ? " belongs" : "s belong"} to projects and{" "}
+            {projectCount === 1 ? "is" : "are"} kept out of this list, your budget and forecast.{" "}
+            <Link href="/projects" className="font-medium text-foreground underline-offset-2 hover:underline">
+              See projects
+            </Link>
+          </p>
+        )}
 
         {/* filter chips */}
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none md:mx-0 md:flex-wrap md:px-0">

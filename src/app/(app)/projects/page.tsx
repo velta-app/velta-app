@@ -160,6 +160,17 @@ function ProjectCard({
           </div>
           <BudgetBar label="Setup" value={s.setupTotal} budget={s.setupBudget} currency={currency} />
           <BudgetBar label="Monthly" value={s.monthlyCost} budget={s.monthlyBudget} currency={currency} suffix="/mo" />
+          <div className="flex justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+            <span>MRR {formatCurrency(s.mrrNow, currency)}</span>
+            <span>
+              Runway{" "}
+              {s.runwayMonths == null
+                ? "—"
+                : s.runwayMonths === Infinity
+                  ? "covered"
+                  : `${s.runwayMonths} mo`}
+            </span>
+          </div>
           {worst && (
             <p
               className={cn(

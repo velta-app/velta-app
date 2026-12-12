@@ -4,7 +4,7 @@ import * as React from "react";
 import { differenceInHours, parseISO } from "date-fns";
 import { createClient } from "@/lib/supabase/client";
 import { useMutationListener } from "@/lib/data-bus";
-import { computeBudget, type BudgetSummary } from "@/lib/budget";
+import { computeBudget, convert, type BudgetSummary } from "@/lib/budget";
 import { createChannelName, type Currency } from "@/lib/utils";
 import { useSession } from "@/hooks/use-session";
 import type { TablesUpdate } from "@/lib/supabase/types";
@@ -13,7 +13,11 @@ import type { Bucket, Fund, PlannedItem, Tag } from "@/types";
 interface BudgetData {
   funds: Fund[];
   buckets: Bucket[];
+  /** Every planned item, project ones included. */
   items: PlannedItem[];
+  /** Items not tagged with any project — what the general budget uses. */
+  generalItems: PlannedItem[];
+  projectItemIds: Set<string>;
   tags: Tag[];
   /** Tag ids per planned item id. */
   tagIdsByItem: Map<string, string[]>;
@@ -109,18 +113,6 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
   const includeIncome = profile?.include_income ?? true;
   const safetyBuffer = Number(profile?.safety_buffer ?? 0);
 
-  const summary = React.useMemo(
-    () =>
-      computeBudget(funds, buckets, items, {
-        displayCurrency: currency,
-        rate,
-        horizonMonths: horizon,
-        includeIncome,
-        safetyBuffer,
-      }),
-    [funds, buckets, items, currency, rate, horizon, includeIncome, safetyBuffer]
-  );
-
   const tagIdsByItem = React.useMemo(() => {
     const m = new Map<string, string[]>();
     for (const l of links) {
@@ -131,11 +123,56 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
     return m;
   }, [links]);
 
+  // Items tagged with a project belong only to that project: they are kept
+  // out of the general budget, forecast, warnings and expense list.
+  const projectTagIds = React.useMemo(
+    () => new Set(tags.filter((t) => t.is_project).map((t) => t.id)),
+    [tags]
+  );
+  const projectItemIds = React.useMemo(() => {
+    const ids = new Set<string>();
+    for (const [itemId, tagIds] of tagIdsByItem) {
+      if (tagIds.some((id) => projectTagIds.has(id))) ids.add(itemId);
+    }
+    return ids;
+  }, [tagIdsByItem, projectTagIds]);
+  const generalItems = React.useMemo(
+    () => items.filter((i) => !projectItemIds.has(i.id)),
+    [items, projectItemIds]
+  );
+  // Project cash taken out of the user's money (when the project says so).
+  const reserved = React.useMemo(
+    () =>
+      tags
+        .filter((t) => t.is_project && t.cash_from_funds && t.cash_available != null)
+        .reduce(
+          (sum, t) =>
+            sum + convert(Number(t.cash_available), t.budget_currency as Currency, currency, rate),
+          0
+        ),
+    [tags, currency, rate]
+  );
+
+  const summary = React.useMemo(
+    () =>
+      computeBudget(funds, buckets, generalItems, {
+        displayCurrency: currency,
+        rate,
+        horizonMonths: horizon,
+        includeIncome,
+        safetyBuffer,
+        reserved,
+      }),
+    [funds, buckets, generalItems, currency, rate, horizon, includeIncome, safetyBuffer, reserved]
+  );
+
   const value = React.useMemo(
     () => ({
       funds,
       buckets,
       items,
+      generalItems,
+      projectItemIds,
       tags,
       tagIdsByItem,
       loading,
@@ -145,7 +182,7 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
       horizon,
       reload: load,
     }),
-    [funds, buckets, items, tags, tagIdsByItem, loading, summary, currency, rate, horizon, load]
+    [funds, buckets, items, generalItems, projectItemIds, tags, tagIdsByItem, loading, summary, currency, rate, horizon, load]
   );
 
   return <BudgetContext.Provider value={value}>{children}</BudgetContext.Provider>;

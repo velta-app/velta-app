@@ -18,7 +18,7 @@ import { cn, formatCurrency, type Currency } from "@/lib/utils";
 import type { Bucket } from "@/types";
 
 export default function ForecastPage() {
-  const { summary, buckets, items, currency, loading } = useBudget();
+  const { summary, buckets, generalItems: items, currency, loading } = useBudget();
   const { profile } = useSession();
   const openItem = useDialogStore((s) => s.openItem);
   const buffer = Number(profile?.safety_buffer ?? 0);
