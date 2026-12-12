@@ -23,21 +23,21 @@ import {
   type ItemKind,
 } from "@/lib/constants";
 import { guessDomain, normalizeDomain } from "@/lib/vendor-logo";
-import { cn, type Currency } from "@/lib/utils";
-import type { PlannedItem } from "@/types";
+import { cn, formatCurrency, type Currency } from "@/lib/utils";
+import type { ItemView, PlannedItem } from "@/types";
 
 export function ItemForm({
   initial,
   initialTagIds,
   onDone,
 }: {
-  initial?: Partial<PlannedItem>;
+  initial?: Partial<PlannedItem> & Partial<Pick<ItemView, "unit_amount">>;
   /** Tags preselected for a new item (e.g. when adding from a project). */
   initialTagIds?: string[];
   onDone: () => void;
 }) {
   const supabase = React.useMemo(() => createClient(), []);
-  const { buckets, tagIdsByItem, currency: defaultCurrency } = useBudget();
+  const { buckets, tags, tagIdsByItem, currency: defaultCurrency } = useBudget();
   const editing = Boolean(initial?.id);
   const savedTagIds = (initial?.id && tagIdsByItem.get(initial.id)) || [];
   const [tagIds, setTagIds] = React.useState<string[]>(
@@ -49,7 +49,12 @@ export function ItemForm({
   );
   const [name, setName] = React.useState(initial?.name ?? "");
   const [amount, setAmount] = React.useState(
-    initial?.amount != null ? String(initial.amount) : ""
+    // Edit the stored per-seat amount, not the seat-multiplied total.
+    initial?.unit_amount != null
+      ? String(initial.unit_amount)
+      : initial?.amount != null
+        ? String(initial.amount)
+        : ""
   );
   const [currency, setCurrency] = React.useState<Currency>(
     (initial?.currency as Currency) ?? defaultCurrency
@@ -67,10 +72,18 @@ export function ItemForm({
   const [domain, setDomain] = React.useState(initial?.logo_domain ?? "");
   const [note, setNote] = React.useState(initial?.note ?? "");
   const [active, setActive] = React.useState(initial?.is_active ?? true);
+  const [seats, setSeats] = React.useState(String(initial?.seats ?? 1));
+  const [perMember, setPerMember] = React.useState(initial?.per_member ?? false);
   const [saving, setSaving] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
 
   const oneTime = frequency === "one_time";
+  const projectTag = tags.find((t) => t.is_project && tagIds.includes(t.id));
+  const effectiveSeats =
+    perMember && projectTag
+      ? projectTag.team_size
+      : Math.max(1, Math.round(Number(seats) || 1));
+  const showSeats = effectiveSeats > 1 || Boolean(projectTag) || Number(seats) > 1;
   const guessed = guessDomain(name);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -97,6 +110,8 @@ export function ItemForm({
       logo_domain: normalizeDomain(domain),
       note: note.trim() || null,
       is_active: active,
+      seats: Math.min(10000, Math.max(1, Math.round(Number(seats) || 1))),
+      per_member: perMember && Boolean(projectTag),
     };
     const { data, error } = editing
       ? await supabase
@@ -171,7 +186,7 @@ export function ItemForm({
 
       <div className="flex gap-2">
         <div className="flex-1 space-y-2">
-          <Label htmlFor="item-amount">Amount</Label>
+          <Label htmlFor="item-amount">{effectiveSeats > 1 ? "Amount per seat" : "Amount"}</Label>
           <Input
             id="item-amount"
             type="number"
@@ -194,6 +209,49 @@ export function ItemForm({
             className="h-11 md:h-10"
           />
         </div>
+      </div>
+
+      <div className="space-y-2 rounded-lg border border-border p-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <Label htmlFor="item-seats">Seats</Label>
+            <p className="text-xs text-muted-foreground">
+              For subscriptions charged per user
+            </p>
+          </div>
+          <Input
+            id="item-seats"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={10000}
+            step={1}
+            value={perMember && projectTag ? String(projectTag.team_size) : seats}
+            onChange={(e) => setSeats(e.target.value)}
+            disabled={perMember && Boolean(projectTag)}
+            className="w-20 text-center tabular-nums"
+          />
+        </div>
+        {projectTag && (
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium">One per team member</p>
+              <p className="text-xs text-muted-foreground">
+                Follows {projectTag.name}&apos;s team size ({projectTag.team_size})
+              </p>
+            </div>
+            <Switch checked={perMember} onCheckedChange={setPerMember} />
+          </div>
+        )}
+        {showSeats && Number(amount) > 0 && (
+          <p className="text-xs tabular-nums text-muted-foreground">
+            {formatCurrency(Number(amount), currency, { cents: Number(amount) % 1 !== 0 })} ×{" "}
+            {effectiveSeats} seat{effectiveSeats === 1 ? "" : "s"} ={" "}
+            <span className="font-semibold text-foreground">
+              {formatCurrency(Number(amount) * effectiveSeats, currency)}
+            </span>
+          </p>
+        )}
       </div>
 
       <div className="space-y-2">

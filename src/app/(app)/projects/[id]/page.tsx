@@ -15,6 +15,7 @@ import { ItemRow } from "@/components/plans/item-row";
 import { Warnings } from "@/components/budget/warnings";
 import { BudgetBar } from "@/components/tags/budget-bar";
 import { CashFlowChart } from "@/components/projects/cash-flow-chart";
+import { ProjectMoneyCard, ProjectTeamCard } from "@/components/projects/money-card";
 import { useBudget } from "@/hooks/use-budget";
 import { useDialogStore } from "@/lib/dialog-store";
 import { convert } from "@/lib/budget";
@@ -121,6 +122,18 @@ export default function ProjectPage() {
                 ? " Its cash is set aside from your Money total."
                 : " Its cash is tracked separately from your Money total.")}
           </p>
+        )}
+
+        {tag.is_project && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <ProjectMoneyCard tag={tag} />
+            <ProjectTeamCard
+              tag={tag}
+              perMemberCount={tagged.filter((i) => i.per_member && i.is_active).length}
+              monthlyCost={s.monthlyCost}
+              currency={currency}
+            />
+          </div>
         )}
 
         <div className="flex items-center justify-between gap-3">

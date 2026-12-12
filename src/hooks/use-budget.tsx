@@ -8,15 +8,15 @@ import { computeBudget, convert, type BudgetSummary } from "@/lib/budget";
 import { createChannelName, type Currency } from "@/lib/utils";
 import { useSession } from "@/hooks/use-session";
 import type { TablesUpdate } from "@/lib/supabase/types";
-import type { Bucket, Fund, PlannedItem, Tag } from "@/types";
+import type { Bucket, Fund, ItemView, PlannedItem, Tag } from "@/types";
 
 interface BudgetData {
   funds: Fund[];
   buckets: Bucket[];
-  /** Every planned item, project ones included. */
-  items: PlannedItem[];
+  /** Every planned item, project ones included (amounts include seats). */
+  items: ItemView[];
   /** Items not tagged with any project — what the general budget uses. */
-  generalItems: PlannedItem[];
+  generalItems: ItemView[];
   projectItemIds: Set<string>;
   tags: Tag[];
   /** Tag ids per planned item id. */
@@ -41,7 +41,7 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
   const { user, profile, refresh } = useSession();
   const [funds, setFunds] = React.useState<Fund[]>([]);
   const [buckets, setBuckets] = React.useState<Bucket[]>([]);
-  const [items, setItems] = React.useState<PlannedItem[]>([]);
+  const [rawItems, setItems] = React.useState<PlannedItem[]>([]);
   const [tags, setTags] = React.useState<Tag[]>([]);
   const [links, setLinks] = React.useState<{ item_id: string; tag_id: string }[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -122,6 +122,20 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
     }
     return m;
   }, [links]);
+
+  // Seats: the stored amount is per seat; the app works with totals.
+  const items = React.useMemo<ItemView[]>(() => {
+    const teamOf = new Map(tags.filter((t) => t.is_project).map((t) => [t.id, t.team_size]));
+    return rawItems.map((i) => {
+      let seats = Math.max(1, i.seats ?? 1);
+      if (i.per_member) {
+        const projectId = (tagIdsByItem.get(i.id) ?? []).find((id) => teamOf.has(id));
+        if (projectId) seats = Math.max(1, teamOf.get(projectId) ?? 1);
+      }
+      const unit = Number(i.amount);
+      return { ...i, amount: unit * seats, unit_amount: unit, seat_count: seats };
+    });
+  }, [rawItems, tags, tagIdsByItem]);
 
   // Items tagged with a project belong only to that project: they are kept
   // out of the general budget, forecast, warnings and expense list.

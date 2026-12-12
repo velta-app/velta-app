@@ -46,6 +46,7 @@ export function TagForm({
   const [cash, setCash] = React.useState(
     initial?.cash_available != null ? String(initial.cash_available) : ""
   );
+  const [teamSize, setTeamSize] = React.useState(String(initial?.team_size ?? 1));
   const [cashFromFunds, setCashFromFunds] = React.useState(initial?.cash_from_funds ?? true);
   const [price, setPrice] = React.useState(
     initial?.unit_price != null ? String(initial.unit_price) : ""
@@ -80,6 +81,10 @@ export function TagForm({
       budget_currency: currency,
       note: note.trim() || null,
       cash_available: isProject && cash !== "" ? Number(cash) : null,
+      team_size: Math.min(10000, Math.max(1, Math.round(Number(teamSize) || 1))),
+      ...(String(initial?.cash_available ?? "") !== cash
+        ? { cash_updated_at: new Date().toISOString() }
+        : {}),
       cash_from_funds: cashFromFunds,
       unit_price: isProject && price !== "" && Number(price) > 0 ? Number(price) : null,
     };
@@ -219,6 +224,24 @@ export function TagForm({
               <Switch checked={cashFromFunds} onCheckedChange={setCashFromFunds} />
             </div>
           )}
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <Label htmlFor="tag-team">Team size</Label>
+              <p className="text-xs text-muted-foreground">
+                Per-member subscriptions use this many seats
+              </p>
+            </div>
+            <Input
+              id="tag-team"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              step={1}
+              value={teamSize}
+              onChange={(e) => setTeamSize(e.target.value)}
+              className="w-20 text-center tabular-nums"
+            />
+          </div>
           <div className="space-y-2">
             <Label htmlFor="tag-price">
               Price per customer / month <span className="text-muted-foreground">(optional)</span>

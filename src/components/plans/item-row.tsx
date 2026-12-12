@@ -34,6 +34,8 @@ export function ItemRow({
     .map((id) => tags.find((t) => t.id === id))
     .filter((t): t is NonNullable<typeof t> => Boolean(t));
   const freq = frequencyMeta(item.frequency as Frequency);
+  const seats = "seat_count" in item ? Number(item.seat_count) : 1;
+  const unit = "unit_amount" in item ? Number(item.unit_amount) : Number(item.amount);
   const income = item.kind === "income";
   const showConverted =
     displayAmount != null && displayCurrency && displayCurrency !== item.currency;
@@ -95,6 +97,11 @@ export function ItemRow({
           {income ? "+" : ""}
           {formatCurrency(item.amount, item.currency as Currency, { cents: Number(item.amount) % 1 !== 0 })}
         </p>
+        {seats > 1 && (
+          <p className="text-[11px] tabular-nums text-muted-foreground">
+            {formatCurrency(unit, item.currency as Currency, { cents: unit % 1 !== 0 })} × {seats} seats
+          </p>
+        )}
         {showConverted ? (
           <p className="text-[11px] tabular-nums text-muted-foreground">
             ≈ {formatCurrency(displayAmount, displayCurrency)}

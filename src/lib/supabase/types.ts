@@ -126,6 +126,8 @@ export type Database = {
           logo_domain: string | null
           name: string
           note: string | null
+          per_member: boolean
+          seats: number
           start_date: string
           updated_at: string
           user_id: string
@@ -143,6 +145,8 @@ export type Database = {
           logo_domain?: string | null
           name: string
           note?: string | null
+          per_member?: boolean
+          seats?: number
           start_date?: string
           updated_at?: string
           user_id?: string
@@ -160,6 +164,8 @@ export type Database = {
           logo_domain?: string | null
           name?: string
           note?: string | null
+          per_member?: boolean
+          seats?: number
           start_date?: string
           updated_at?: string
           user_id?: string
@@ -227,6 +233,7 @@ export type Database = {
           budget_currency: CurrencyCode
           cash_available: number | null
           cash_from_funds: boolean
+          cash_updated_at: string | null
           color: string
           created_at: string
           icon: string | null
@@ -236,6 +243,7 @@ export type Database = {
           name: string
           note: string | null
           setup_budget: number | null
+          team_size: number
           unit_price: number | null
           updated_at: string
           user_id: string
@@ -244,6 +252,7 @@ export type Database = {
           budget_currency?: CurrencyCode
           cash_available?: number | null
           cash_from_funds?: boolean
+          cash_updated_at?: string | null
           color?: string
           created_at?: string
           icon?: string | null
@@ -253,6 +262,7 @@ export type Database = {
           name: string
           note?: string | null
           setup_budget?: number | null
+          team_size?: number
           unit_price?: number | null
           updated_at?: string
           user_id?: string
@@ -261,6 +271,7 @@ export type Database = {
           budget_currency?: CurrencyCode
           cash_available?: number | null
           cash_from_funds?: boolean
+          cash_updated_at?: string | null
           color?: string
           created_at?: string
           icon?: string | null
@@ -270,6 +281,7 @@ export type Database = {
           name?: string
           note?: string | null
           setup_budget?: number | null
+          team_size?: number
           unit_price?: number | null
           updated_at?: string
           user_id?: string
