@@ -8,12 +8,15 @@ import { computeBudget, type BudgetSummary } from "@/lib/budget";
 import { createChannelName, type Currency } from "@/lib/utils";
 import { useSession } from "@/hooks/use-session";
 import type { TablesUpdate } from "@/lib/supabase/types";
-import type { Bucket, Fund, PlannedItem } from "@/types";
+import type { Bucket, Fund, PlannedItem, Tag } from "@/types";
 
 interface BudgetData {
   funds: Fund[];
   buckets: Bucket[];
   items: PlannedItem[];
+  tags: Tag[];
+  /** Tag ids per planned item id. */
+  tagIdsByItem: Map<string, string[]>;
   loading: boolean;
   summary: BudgetSummary;
   currency: Currency;
@@ -35,17 +38,23 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
   const [funds, setFunds] = React.useState<Fund[]>([]);
   const [buckets, setBuckets] = React.useState<Bucket[]>([]);
   const [items, setItems] = React.useState<PlannedItem[]>([]);
+  const [tags, setTags] = React.useState<Tag[]>([]);
+  const [links, setLinks] = React.useState<{ item_id: string; tag_id: string }[]>([]);
   const [loading, setLoading] = React.useState(true);
 
   const load = React.useCallback(async () => {
-    const [f, b, i] = await Promise.all([
+    const [f, b, i, t, l] = await Promise.all([
       supabase.from("funds").select("*").order("sort_order").order("created_at"),
       supabase.from("buckets").select("*").order("sort_order").order("created_at"),
       supabase.from("planned_items").select("*").order("start_date"),
+      supabase.from("tags").select("*").order("name"),
+      supabase.from("planned_item_tags").select("item_id, tag_id"),
     ]);
     if (f.data) setFunds(f.data);
     if (b.data) setBuckets(b.data);
     if (i.data) setItems(i.data);
+    if (t.data) setTags(t.data);
+    if (l.data) setLinks(l.data);
     setLoading(false);
   }, [supabase]);
 
@@ -57,13 +66,15 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
       .on("postgres_changes", { event: "*", schema: "public", table: "funds" }, load)
       .on("postgres_changes", { event: "*", schema: "public", table: "buckets" }, load)
       .on("postgres_changes", { event: "*", schema: "public", table: "planned_items" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "tags" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "planned_item_tags" }, load)
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
   }, [supabase, load]);
 
-  useMutationListener(["funds", "buckets", "planned_items"], load);
+  useMutationListener(["funds", "buckets", "planned_items", "tags"], load);
   useMutationListener(["profiles"], refresh);
 
   // Keep the USD→MXN rate fresh (once a day) when auto-update is on.
@@ -110,11 +121,23 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
     [funds, buckets, items, currency, rate, horizon, includeIncome, safetyBuffer]
   );
 
+  const tagIdsByItem = React.useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const l of links) {
+      const arr = m.get(l.item_id);
+      if (arr) arr.push(l.tag_id);
+      else m.set(l.item_id, [l.tag_id]);
+    }
+    return m;
+  }, [links]);
+
   const value = React.useMemo(
     () => ({
       funds,
       buckets,
       items,
+      tags,
+      tagIdsByItem,
       loading,
       summary,
       currency,
@@ -122,7 +145,7 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
       horizon,
       reload: load,
     }),
-    [funds, buckets, items, loading, summary, currency, rate, horizon, load]
+    [funds, buckets, items, tags, tagIdsByItem, loading, summary, currency, rate, horizon, load]
   );
 
   return <BudgetContext.Provider value={value}>{children}</BudgetContext.Provider>;

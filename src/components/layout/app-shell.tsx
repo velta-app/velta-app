@@ -11,6 +11,7 @@ import {
 import { ItemForm } from "@/components/plans/item-form";
 import { FundForm } from "@/components/funds/fund-form";
 import { SplitEditor } from "@/components/budget/split-editor";
+import { TagForm } from "@/components/tags/tag-form";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { useDialogStore } from "@/lib/dialog-store";
 
@@ -26,10 +27,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 function GlobalDialogs() {
-  const { item, fund, split, close } = useDialogStore();
+  const { item, fund, tag, split, close } = useDialogStore();
   // Remount forms each time they open so state starts from `initial`.
   const itemKey = `${item.initial?.id ?? "new"}-${item.open}`;
   const fundKey = `${fund.initial?.id ?? "new"}-${fund.open}`;
+  const tagKey = `${tag.initial?.id ?? "new"}-${tag.open}`;
 
   return (
     <>
@@ -43,7 +45,12 @@ function GlobalDialogs() {
               Recurring bills, subscriptions, one-time plans like a trip — or expected income.
             </DialogDescription>
           </DialogHeader>
-          <ItemForm key={itemKey} initial={item.initial} onDone={() => close("item")} />
+          <ItemForm
+            key={itemKey}
+            initial={item.initial}
+            initialTagIds={item.tagIds}
+            onDone={() => close("item")}
+          />
         </DialogContent>
       </Dialog>
 
@@ -56,6 +63,26 @@ function GlobalDialogs() {
             </DialogDescription>
           </DialogHeader>
           <FundForm key={fundKey} initial={fund.initial} onDone={() => close("fund")} />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={tag.open} onOpenChange={(o) => !o && close("tag")}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {tag.initial?.id
+                ? tag.initial.is_project
+                  ? "Edit project"
+                  : "Edit tag"
+                : tag.initial?.is_project
+                  ? "New project"
+                  : "New tag"}
+            </DialogTitle>
+            <DialogDescription>
+              Tags group expenses across Needs, Wishes and Savings. Projects add a budget.
+            </DialogDescription>
+          </DialogHeader>
+          <TagForm key={tagKey} initial={tag.initial} onDone={() => close("tag")} />
         </DialogContent>
       </Dialog>
 

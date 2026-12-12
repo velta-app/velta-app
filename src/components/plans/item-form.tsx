@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ItemLogo } from "@/components/shared/item-logo";
 import { SegmentedControl } from "@/components/shared/segmented-control";
+import { TagPicker } from "@/components/tags/tag-picker";
+import { saveItemTags } from "@/lib/tags";
 import { createClient } from "@/lib/supabase/client";
 import { emitMutation } from "@/lib/data-bus";
 import { useBudget } from "@/hooks/use-budget";
@@ -26,14 +28,21 @@ import type { PlannedItem } from "@/types";
 
 export function ItemForm({
   initial,
+  initialTagIds,
   onDone,
 }: {
   initial?: Partial<PlannedItem>;
+  /** Tags preselected for a new item (e.g. when adding from a project). */
+  initialTagIds?: string[];
   onDone: () => void;
 }) {
   const supabase = React.useMemo(() => createClient(), []);
-  const { buckets, currency: defaultCurrency } = useBudget();
+  const { buckets, tagIdsByItem, currency: defaultCurrency } = useBudget();
   const editing = Boolean(initial?.id);
+  const savedTagIds = (initial?.id && tagIdsByItem.get(initial.id)) || [];
+  const [tagIds, setTagIds] = React.useState<string[]>(
+    () => (initial?.id ? savedTagIds : (initialTagIds ?? []))
+  );
 
   const [kind, setKind] = React.useState<ItemKind>(
     (initial?.kind as ItemKind) ?? "expense"
@@ -89,16 +98,33 @@ export function ItemForm({
       note: note.trim() || null,
       is_active: active,
     };
-    const { error } = editing
-      ? await supabase.from("planned_items").update(payload).eq("id", initial!.id!)
-      : await supabase.from("planned_items").insert(payload);
+    const { data, error } = editing
+      ? await supabase
+          .from("planned_items")
+          .update(payload)
+          .eq("id", initial!.id!)
+          .select("id")
+          .single()
+      : await supabase.from("planned_items").insert(payload).select("id").single();
+    if (error || !data) {
+      setSaving(false);
+      toast.error(error?.message ?? "Could not save");
+      return;
+    }
+    const tagError = await saveItemTags(
+      supabase,
+      data.id,
+      editing ? savedTagIds : [],
+      tagIds
+    );
     setSaving(false);
-    if (error) {
-      toast.error(error.message);
+    if (tagError) {
+      toast.error(`Saved, but tags failed: ${tagError.message}`);
+      emitMutation("planned_items", "tags");
       return;
     }
     toast.success(editing ? "Saved" : `${kind === "income" ? "Income" : "Expense"} added`);
-    emitMutation("planned_items");
+    emitMutation("planned_items", "tags");
     onDone();
   }
 
@@ -259,6 +285,13 @@ export function ItemForm({
           </div>
         </div>
       )}
+
+      <div className="space-y-2">
+        <Label>
+          Tags <span className="text-muted-foreground">(optional)</span>
+        </Label>
+        <TagPicker value={tagIds} onChange={setTagIds} />
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-2">

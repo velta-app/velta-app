@@ -2,7 +2,12 @@
 
 import * as React from "react";
 
-export type EntityTable = "funds" | "buckets" | "planned_items" | "profiles";
+export type EntityTable =
+  | "funds"
+  | "buckets"
+  | "planned_items"
+  | "profiles"
+  | "tags";
 
 const EVENT_NAME = "velta:mutate";
 
