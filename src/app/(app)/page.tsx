@@ -59,13 +59,21 @@ export default function BudgetPage() {
                 currency={currency}
                 caption="Money to budget"
               />
-              <div className="flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-xs text-muted-foreground">
                 <Link
                   href="/money"
                   className="tabular-nums underline-offset-2 hover:underline"
                 >
                   {formatCurrency(summary.totalFunds, currency)} you have
                 </Link>
+                {summary.reserved > 0 && (
+                  <Link
+                    href="/projects"
+                    className="tabular-nums underline-offset-2 hover:underline"
+                  >
+                    ({formatCurrency(summary.reserved, currency)} in projects)
+                  </Link>
+                )}
                 {summary.base !== summary.totalFunds && (
                   <>
                     <span>+</span>

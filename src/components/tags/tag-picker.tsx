@@ -74,12 +74,22 @@ export function TagPicker({
                 {!on && (
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.color }} />
                 )}
-                #{t.name}
+                {t.is_project ? t.name : `#${t.name}`}
               </button>
             );
           })}
         </div>
       )}
+      {(() => {
+        const projects = tags.filter((t) => t.is_project && value.includes(t.id));
+        if (!projects.length) return null;
+        return (
+          <p className="rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-muted-foreground">
+            Belongs to {projects.map((p) => p.name).join(", ")}: kept out of your general budget
+            and forecast, and counted only in the project.
+          </p>
+        );
+      })()}
       <div className="flex gap-2">
         <Input
           value={draft}

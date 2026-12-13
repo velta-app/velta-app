@@ -44,8 +44,14 @@ export default function MoneyPage() {
           <CardContent className="bg-gradient-to-br from-apple-500/10 to-transparent p-5">
             <p className="text-xs font-medium text-muted-foreground">Total you have</p>
             <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
-              {formatCurrency(summary.totalFunds, currency)}
+              {formatCurrency(summary.grossFunds, currency)}
             </p>
+            {summary.reserved > 0 && (
+              <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                {formatCurrency(summary.reserved, currency)} set aside for projects ·{" "}
+                {formatCurrency(summary.totalFunds, currency)} for your budget
+              </p>
+            )}
             {byCurrency.length > 1 && (
               <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                 {byCurrency
